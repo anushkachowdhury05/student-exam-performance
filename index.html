@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Exam Performance — Techno India University</title>
+  <link rel="stylesheet" href="static/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-copy">
+        <div class="college-badge">Techno India University</div>
+        <h1>Student Exam Performance</h1>
+        <p class="subtitle">
+          Exploratory analysis of 1,000 student exam records and a linear regression model built from scratch in NumPy.
+        </p>
+        <div class="eyebrow">Python · NumPy · Pandas · Matplotlib</div>
+      </div>
+      <div class="header-meta">
+        <span class="pill" id="meta-dataset-size">1,000 records</span>
+        <span class="pill pill-accent" id="meta-model-r2">Test R² —</span>
+      </div>
+    </div>
+
+    <nav class="tab-bar" role="tablist" aria-label="Project sections">
+      <div class="container tab-list">
+        <button class="tab-btn active" data-tab="predictor" role="tab" aria-selected="true">Overview &amp; Predictor</button>
+        <button class="tab-btn" data-tab="eda" role="tab" aria-selected="false">EDA Charts</button>
+        <button class="tab-btn" data-tab="evaluation" role="tab" aria-selected="false">Model Evaluation</button>
+        <button class="tab-btn" data-tab="methodology" role="tab" aria-selected="false">Data &amp; Approach</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-content">
+    <!-- TAB 1: OVERVIEW & PREDICTOR -->
+    <section id="tab-predictor" class="tab-panel active" role="tabpanel">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Students Analyzed</div>
+          <div class="kpi-value" id="kpi-rows">—</div>
+          <div class="kpi-note" id="kpi-missing">— missing values</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Average Math Score</div>
+          <div class="kpi-value" id="kpi-math">—</div>
+          <div class="kpi-note" id="kpi-rw">Reading &amp; Writing —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Test Prep Lift (Avg)</div>
+          <div class="kpi-value kpi-positive" id="kpi-prep-lift">—</div>
+          <div class="kpi-note">Completed vs. no prep</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Math Model Accuracy</div>
+          <div class="kpi-value" id="kpi-r2">—</div>
+          <div class="kpi-note" id="kpi-mae">Test R² · MAE — pts</div>
+        </div>
+      </div>
+
+      <div class="predictor-layout">
+        <!-- Left: Controls -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Interactive Score Predictor</h2>
+              <p class="card-subtitle">Adjust student inputs to test the trained regression model in real time.</p>
+            </div>
+          </div>
+
+          <div class="mode-switch" role="group" aria-label="Prediction mode">
+            <button type="button" class="mode-btn active" data-mode="full">
+              With Practice Scores
+              <span>Predicts Math Score</span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="profile">
+              Profile Only (Pre-Exam)
+              <span>No score leakage</span>
+            </button>
+          </div>
+
+          <div class="preset-row">
+            <span class="preset-label">Quick presets:</span>
+            <button type="button" class="preset-btn" data-preset="average">Average student</button>
+            <button type="button" class="preset-btn" data-preset="prepared">High prep</button>
+            <button type="button" class="preset-btn" data-preset="support">Needs support</button>
+          </div>
+
+          <form id="predictor-form" class="form-grid" autocomplete="off">
+            <div class="field practice-only" id="reading-field">
+              <div class="field-top">
+                <label for="reading-score">Reading Score</label>
+                <span class="range-val" id="reading-val">68</span>
+              </div>
+              <input type="range" id="reading-score" min="20" max="100" value="68" />
+              <div class="range-ticks"><span>20</span><span>60</span><span>100</span></div>
+            </div>
+
+            <div class="field practice-only" id="writing-field">
+              <div class="field-top">
+                <label for="writing-score">Writing Score</label>
+                <span class="range-val" id="writing-val">67</span>
+              </div>
+              <input type="range" id="writing-score" min="20" max="100" value="67" />
+              <div class="range-ticks"><span>20</span><span>60</span><span>100</span></div>
+            </div>
+
+            <div class="field">
+              <label for="gender">Gender</label>
+              <select id="gender">
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="test-prep">Test Preparation Course</label>
+              <select id="test-prep">
+                <option value="none">None</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="lunch">Lunch Type</label>
+              <select id="lunch">
+                <option value="standard">Standard</option>
+                <option value="free/reduced">Free / Reduced</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="parent-edu">Parental Education Level</label>
+              <select id="parent-edu"></select>
+            </div>
+          </form>
+
+          <p class="inline-note" id="mode-note"></p>
+        </div>
+
+        <!-- Right: Prediction Output -->
+        <div class="card result-card">
+          <div class="result-top">
+            <div>
+              <div class="result-label" id="result-label">Predicted Math Score</div>
+              <div class="result-score-wrap">
+                <span class="result-score" id="result-score">—</span>
+                <span class="result-out-of">/ 100</span>
+              </div>
+              <div class="result-band" id="result-band">—</div>
+            </div>
+            <div class="result-range-box">
+              <div class="range-box-label">Typical Error (± MAE)</div>
+              <div class="range-box-val" id="result-range">—</div>
+            </div>
+          </div>
+
+          <div class="score-bar-track" aria-hidden="true">
+            <div class="score-bar-fill" id="score-bar-fill"></div>
+            <div class="score-bar-marker" id="score-bar-avg" title="Dataset Average"></div>
+          </div>
+          <div class="score-bar-caption">
+            <span>0</span>
+            <span id="score-bar-avg-label">Dataset avg: —</span>
+            <span>100</span>
+          </div>
+
+          <!-- Profile-only multi-subject summary -->
+          <div id="profile-summary" class="profile-summary hidden">
+            <div class="mini-stat">
+              <span>Math</span>
+              <strong id="prof-math">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Reading</span>
+              <strong id="prof-reading">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span>Writing</span>
+              <strong id="prof-writing">—</strong>
+            </div>
+            <div class="mini-stat highlight">
+              <span>Overall Avg</span>
+              <strong id="prof-overall">—</strong>
+            </div>
+          </div>
+
+          <div class="breakdown-section">
+            <div class="breakdown-header">
+              <h3>What pushed this score up or down?</h3>
+              <span class="breakdown-sub">Relative to dataset average</span>
+            </div>
+            <div id="factor-breakdown" class="factor-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card quick-findings">
+        <h2>Main Takeaways from the Study</h2>
+        <div class="findings-grid" id="findings-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EDA CHARTS -->
+    <section id="tab-eda" class="tab-panel" role="tabpanel">
+      <div class="section-intro">
+        <h2>Exploratory Data Analysis</h2>
+        <p>Charts generated directly from <code>data/students_performance.csv</code> using Pandas and Matplotlib. Click any chart to expand it for presentation.</p>
+      </div>
+
+      <div class="chart-grid">
+        <article class="card chart-card wide-card">
+          <div class="chart-card-head">
+            <h3>1. Distribution of Math, Reading &amp; Writing Scores</h3>
+            <span class="chart-tag">Histogram</span>
+          </div>
+          <img src="static/charts/score_distributions.png" alt="Distribution of student exam scores" class="zoomable-chart" />
+          <p class="chart-takeaway" id="takeaway-dist">—</p>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3>2. Test Preparation Course Impact</h3>
+            <span class="chart-tag">Grouped Bar</span>
+          </div>
+          <img src="static/charts/test_prep_impact.png" alt="Average exam scores by test preparation course" class="zoomable-chart" />
+          <p class="chart-takeaway" id="takeaway-prep">—</p>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3>3. Parental Education Level vs. Average Score</h3>
+            <span class="chart-tag">Horizontal Bar</span>
+          </div>
+          <img src="static/charts/parent_education.png" alt="Overall score by parental education level" class="zoomable-chart" />
+          <p class="chart-takeaway" id="takeaway-edu">—</p>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3>4. Lunch Type &amp; Gender Comparison</h3>
+            <span class="chart-tag">Side-by-Side</span>
+          </div>
+          <img src="static/charts/lunch_and_gender.png" alt="Scores by lunch type and gender" class="zoomable-chart" />
+          <p class="chart-takeaway" id="takeaway-lunch">—</p>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3>5. Feature Correlation Matrix</h3>
+            <span class="chart-tag">Heatmap</span>
+          </div>
+          <img src="static/charts/correlation_heatmap.png" alt="Feature correlation heatmap" class="zoomable-chart" />
+          <p class="chart-takeaway" id="takeaway-corr">—</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL EVALUATION -->
+    <section id="tab-evaluation" class="tab-panel" role="tabpanel">
+      <div class="section-intro">
+        <h2>Model Evaluation &amp; Regression Weights</h2>
+        <p>
+          Both models use ordinary least squares linear regression implemented with <code>np.linalg.lstsq</code> on an 80/20 train-test split (fixed seed = 42).
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Performance Comparison (800 Train / 200 Test)</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Features Used</th>
+                <th>Train R²</th>
+                <th>Test R²</th>
+                <th>Test MAE</th>
+                <th>Test RMSE</th>
+              </tr>
+            </thead>
+            <tbody id="metrics-tbody"></tbody>
+          </table>
+        </div>
+        <p class="table-footnote">
+          Comparing both models highlights why honest validation matters: demographic factors alone explain part of the variance, while including Reading and Writing scores dramatically reduces error.
+        </p>
+      </div>
+
+      <div class="chart-grid eval-charts">
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3>Actual vs. Predicted Math Scores</h3>
+            <span class="chart-tag">Test Set (n=200)</span>
+          </div>
+          <img src="static/charts/actual_vs_predicted.png" alt="Actual vs predicted math scores" class="zoomable-chart" />
+          <p class="chart-takeaway">
+            Points cluster closely along the dashed <code>y = x</code> reference line, confirming consistent accuracy across low, middle, and high score bands.
+          </p>
+        </article>
+
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3>Residual Error Check</h3>
+            <span class="chart-tag">Diagnostics</span>
+          </div>
+          <img src="static/charts/residuals_plot.png" alt="Residuals distribution and scatter plot" class="zoomable-chart" />
+          <p class="chart-takeaway">
+            Prediction errors center cleanly around zero without strong curvature or funnel shape, showing a linear model is well-suited for this dataset.
+          </p>
+        </article>
+      </div>
+
+      <div class="card">
+        <h3>Learned Weights — Math Score Predictor</h3>
+        <div class="equation-box" id="equation-box"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Weight (Coefficient)</th>
+                <th>Plain-English Meaning</th>
+              </tr>
+            </thead>
+            <tbody id="weights-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DATA & APPROACH -->
+    <section id="tab-methodology" class="tab-panel" role="tabpanel">
+      <div class="section-intro">
+        <h2>Data &amp; Approach</h2>
+        <p>Overview of the dataset schema, workflow steps, project structure, and honest limitations for future improvement.</p>
+      </div>
+
+      <div class="two-col-info">
+        <div class="card">
+          <h3>Project Workflow</h3>
+          <ol class="clean-list">
+            <li><strong>Inspect &amp; Clean:</strong> Loaded 1,000 rows with Pandas, verified column types, and checked for missing or out-of-range scores (0–100).</li>
+            <li><strong>Explore (EDA):</strong> Grouped by test prep, lunch type, gender, and parental education; plotted distributions and Pearson correlations with Matplotlib.</li>
+            <li><strong>Feature Encoding:</strong> Converted binary categories (<code>gender</code>, <code>lunch</code>, <code>test prep</code>) to 0/1 and ordered <code>parental education</code> from 0 to 5.</li>
+            <li><strong>Train &amp; Validate:</strong> Performed a deterministic 80/20 split and trained closed-form linear regression using <code>np.linalg.lstsq</code>, evaluating R², MAE, and RMSE on unseen test rows.</li>
+            <li><strong>Interactive Demo:</strong> Exported the learned weights and summary metrics so this website runs predictions live in the browser or via Flask.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>Project Structure</h3>
+          <pre class="code-tree">student-exam-demo/
+├── data/
+│   └── students_performance.csv   # 1,000-row dataset
+├── static/
+│   ├── charts/                    # Matplotlib PNG plots
+│   ├── style.css
+│   ├── app.js
+│   ├── data.js                    # Exported metrics &amp; weights
+│   └── model_data.json
+├── generate_dataset.py            # Creates sample CSV
+├── train_and_analyze.py           # EDA + NumPy model training
+├── app.py                         # Optional Flask server
+├── index.html                     # Standalone demo website
+└── README.md</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-header">
+          <div>
+            <h3>Sample Dataset Preview (First 20 Rows)</h3>
+            <p class="card-subtitle">Schema matches the standard Kaggle StudentsPerformance.csv format.</p>
+          </div>
+          <div class="filter-controls">
+            <label for="filter-prep">Test prep:</label>
+            <select id="filter-prep">
+              <option value="all">All students</option>
+              <option value="completed">Completed only</option>
+              <option value="none">None only</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table compact">
+            <thead>
+              <tr>
+                <th>Gender</th>
+                <th>Group</th>
+                <th>Parent Education</th>
+                <th>Lunch</th>
+                <th>Test Prep</th>
+                <th>Math</th>
+                <th>Reading</th>
+                <th>Writing</th>
+                <th>Average</th>
+              </tr>
+            </thead>
+            <tbody id="sample-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col-info">
+        <div class="card">
+          <h3>Limitations &amp; Honest Notes</h3>
+          <ul class="clean-list">
+            <li><strong>Sample data note:</strong> This demo ships with a 1,000-row synthetic CSV matching the Kaggle schema so it runs offline. Dropping in the real Kaggle CSV and re-running <code>python train_and_analyze.py</code> updates every chart and metric automatically.</li>
+            <li><strong>Correlation ≠ causation:</strong> Differences in lunch type or parental education reflect broader socioeconomic factors, not direct causes.</li>
+            <li><strong>Linear assumption:</strong> Very extreme scores near 0 or 100 are clipped to stay within valid exam bounds.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>Planned Next Steps</h3>
+          <ul class="clean-list">
+            <li>Compare linear regression against Ridge Regression, Decision Tree, and Random Forest using Scikit-learn.</li>
+            <li>Add 5-fold cross-validation instead of a single 80/20 split to check metric stability.</li>
+            <li>Include an interactive CSV upload option to analyze other classrooms or cohorts.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>Techno India University</strong> · Student Exam Performance Demo</span>
+      <span>Built with Python, NumPy, Pandas &amp; Matplotlib</span>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal for Charts -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Expanded chart view">
+    <div class="lightbox-backdrop" id="lightbox-close-bg"></div>
+    <div class="lightbox-content">
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close expanded chart">&times;</button>
+      <img id="lightbox-img" src="" alt="" />
+      <p id="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <script src="static/data.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>
